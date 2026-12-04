@@ -11,6 +11,8 @@ import UserRoutes from "./Kambaz/Users/routes";
 import CourseRoutes from "./Kambaz/Courses/routes";
 import ModuleRoutes from "./Kambaz/Modules/routes";
 import AssignmentRoutes from "./Kambaz/Assignments/routes";
+import QuizRoutes from "./Kambaz/Quizzes/routes";
+import QuizAttemptRoutes from "./Kambaz/QuizAttempts/routes";
 const CONNECTION_STRING =
   process.env.DATABASE_CONNECTION_STRING ||
   "mongodb://127.0.0.1:27017/kambaz";
@@ -38,6 +40,8 @@ UserRoutes(app, db);
 CourseRoutes(app, db);
 ModuleRoutes(app, db);
 AssignmentRoutes(app, db);
+QuizRoutes(app, db);
+QuizAttemptRoutes(app, db);
 Lab5(app);
 Lab6(app);
 Hello(app);
