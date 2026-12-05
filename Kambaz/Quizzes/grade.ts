@@ -32,9 +32,12 @@ export function gradeQuiz(quiz, answers = []) {
   return { score, answers: graded };
 }
 
-// Quiz copy without correct answers, for students.
+// Quiz copy without correct answers or the access code, for students.
 export function hideAnswers(quiz) {
   const copy = quiz.toObject();
+  // Students only learn whether a code is needed.
+  copy.accessCodeRequired = Boolean(copy.accessCode);
+  copy.accessCode = "";
   copy.questions = copy.questions.map((q) => ({
     ...q,
     choices: q.choices.map(({ correct, ...choice }) => choice),

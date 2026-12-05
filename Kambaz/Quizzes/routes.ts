@@ -5,13 +5,15 @@ import { isFaculty, requireFaculty } from "../auth";
 export default function QuizRoutes(app, db) {
   const dao = QuizzesDao(db);
   const attemptsDao = QuizAttemptsDao(db);
-  // Non-faculty only see published quizzes.
+  // Non-faculty only see published quizzes, without answers.
   const findQuizzesForCourse = async (req, res) => {
     const { courseId } = req.params;
-    const quizzes = isFaculty(req.session["currentUser"])
-      ? await dao.findQuizzesForCourse(courseId)
-      : await dao.findPublishedQuizzesForCourse(courseId);
-    res.json(quizzes);
+    if (isFaculty(req.session["currentUser"])) {
+      res.json(await dao.findQuizzesForCourse(courseId));
+      return;
+    }
+    const quizzes = await dao.findPublishedQuizzesForCourse(courseId);
+    res.json(quizzes.map(hideAnswers));
   };
   const findQuizById = async (req, res) => {
     const quiz = await dao.findQuizById(req.params.quizId);
