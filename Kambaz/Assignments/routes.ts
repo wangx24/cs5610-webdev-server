@@ -1,4 +1,5 @@
 import AssignmentsDao from "./dao";
+import { requireFaculty } from "../auth";
 export default function AssignmentRoutes(app, db) {
   const dao = AssignmentsDao(db);
   const findAssignmentsForCourse = async (req, res) => {
@@ -6,6 +7,7 @@ export default function AssignmentRoutes(app, db) {
     res.json(assignments);
   };
   const createAssignmentForCourse = async (req, res) => {
+    if (!requireFaculty(req, res)) return;
     const created = await dao.createAssignment({
       ...req.body,
       course: req.params.courseId,
@@ -13,10 +15,12 @@ export default function AssignmentRoutes(app, db) {
     res.json(created);
   };
   const updateAssignment = async (req, res) => {
+    if (!requireFaculty(req, res)) return;
     const status = await dao.updateAssignment(req.params.assignmentId, req.body);
     res.send(status);
   };
   const deleteAssignment = async (req, res) => {
+    if (!requireFaculty(req, res)) return;
     const status = await dao.deleteAssignment(req.params.assignmentId);
     res.send(status);
   };

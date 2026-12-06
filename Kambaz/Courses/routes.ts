@@ -1,5 +1,6 @@
 import CoursesDao from "./dao";
 import EnrollmentsDao from "../Enrollments/dao";
+import { isFaculty, requireFaculty, requireUser } from "../auth";
 export default function CourseRoutes(app, db) {
   const dao = CoursesDao(db);
   const enrollmentsDao = EnrollmentsDao(db);
@@ -25,48 +26,49 @@ export default function CourseRoutes(app, db) {
     res.json(course);
   };
   const createCourse = async (req, res) => {
+    const currentUser = requireFaculty(req, res);
+    if (!currentUser) return;
     const newCourse = await dao.createCourse(req.body);
-    const currentUser = req.session["currentUser"];
-    if (currentUser) {
-      await enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
-    }
+    await enrollmentsDao.enrollUserInCourse(currentUser._id, newCourse._id);
     res.json(newCourse);
   };
   const deleteCourse = async (req, res) => {
+    if (!requireFaculty(req, res)) return;
     const { courseId } = req.params;
     await enrollmentsDao.unenrollAllUsersFromCourse(courseId);
     const status = await dao.deleteCourse(courseId);
     res.send(status);
   };
   const updateCourse = async (req, res) => {
+    if (!requireFaculty(req, res)) return;
     const { courseId } = req.params;
     const courseUpdates = req.body;
     const status = await dao.updateCourse(courseId, courseUpdates);
     res.send(status);
   };
-  const enrollUserInCourse = async (req, res) => {
-    let { uid, cid } = req.params;
-    if (uid === "current") {
-      const currentUser = req.session["currentUser"];
-      if (!currentUser) {
-        res.sendStatus(401);
-        return;
-      }
-      uid = currentUser._id;
+  // Users change their own enrollments; faculty can change anyone's.
+  const enrollmentUserId = (req, res) => {
+    const currentUser = requireUser(req, res);
+    if (!currentUser) return null;
+    const { uid } = req.params;
+    if (uid === "current" || uid === currentUser._id) return currentUser._id;
+    if (!isFaculty(currentUser)) {
+      res.status(403).json({ message: "Only faculty can do this." });
+      return null;
     }
+    return uid;
+  };
+  const enrollUserInCourse = async (req, res) => {
+    const uid = enrollmentUserId(req, res);
+    if (!uid) return;
+    const { cid } = req.params;
     const status = await enrollmentsDao.enrollUserInCourse(uid, cid);
     res.send(status);
   };
   const unenrollUserFromCourse = async (req, res) => {
-    let { uid, cid } = req.params;
-    if (uid === "current") {
-      const currentUser = req.session["currentUser"];
-      if (!currentUser) {
-        res.sendStatus(401);
-        return;
-      }
-      uid = currentUser._id;
-    }
+    const uid = enrollmentUserId(req, res);
+    if (!uid) return;
+    const { cid } = req.params;
     const status = await enrollmentsDao.unenrollUserFromCourse(uid, cid);
     res.send(status);
   };

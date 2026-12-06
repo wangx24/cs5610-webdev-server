@@ -1,4 +1,5 @@
 import UsersDao from "./dao";
+import { isFaculty, requireFaculty, requireUser } from "../auth";
 export default function UserRoutes(app, db) {
   const dao = UsersDao();
   const signup = async (req, res) => {
@@ -33,12 +34,18 @@ export default function UserRoutes(app, db) {
     }
     res.json(currentUser);
   };
+  // Users edit themselves; faculty can edit anyone.
   const updateUser = async (req, res) => {
+    const currentUser = requireUser(req, res);
+    if (!currentUser) return;
     const { userId } = req.params;
+    if (currentUser._id !== userId && !isFaculty(currentUser)) {
+      res.status(403).json({ message: "You can only edit your own profile." });
+      return;
+    }
     const userUpdates = req.body;
     await dao.updateUser(userId, userUpdates);
-    const currentUser = req.session["currentUser"];
-    if (currentUser && currentUser._id === userId) {
+    if (currentUser._id === userId) {
       req.session["currentUser"] = { ...currentUser, ...userUpdates };
     }
     res.json(currentUser);
@@ -63,6 +70,7 @@ export default function UserRoutes(app, db) {
     res.json(user);
   };
   const createUser = async (req, res) => {
+    if (!requireFaculty(req, res)) return;
     const user = await dao.createUser(req.body);
     res.json(user);
   };
@@ -74,6 +82,7 @@ export default function UserRoutes(app, db) {
   app.get("/api/users", findAllUsers);
   app.get("/api/users/:userId", findUserById);
   app.delete("/api/users/:userId", async (req, res) => {
+    if (!requireFaculty(req, res)) return;
     const status = await dao.deleteUser(req.params.userId);
     res.json(status);
   });
